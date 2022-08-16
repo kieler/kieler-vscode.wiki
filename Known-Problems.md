@@ -32,3 +32,21 @@ You might miss some projects/folders in your classpath
 #### Your new language server extension is not loaded
 
 When creating a language extension as a new plug-in, the run configuration must be updated. Under the dependencies tab of the run configuration the classpath entries must be selected. Now select "Add Projects.." and add the new plug-in. Additionally, click on "Advanced.." and select "Add Folders". Now select the new plug-in again.
+
+#### Server Client Message with only a list as parameter only returns the first element
+
+A message from server to client that should only contain a list cannot be defined standardly. When sending this notification:
+```
+@JsonNotification("verification/properties")
+    def void sendVerificationProperties(Object props)
+```
+with props as a list, this is interpreted as a list of parameters to send instead of one parameter that is a list. This can be seen in Wireshark:
+![Screenshot (4)](https://user-images.githubusercontent.com/71103057/184902158-817d0e6a-f3e7-4e05-947b-10885b174dc3.png)
+
+Dirty Workaround: 
+```
+@JsonNotification("verification/properties")
+    def void sendVerificationProperties(Object props, String dummy)
+```
+Good Workaround:
+Create a wrapper class for the list.
