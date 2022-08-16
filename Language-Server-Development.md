@@ -252,14 +252,6 @@ future.thenAccept([
 
 Not needed anymore. This is done by VS Code.
 
-### How to make a new package
-
-TODO
-
-### How to write a widget
-
-Either make a tree widget or a webview.
-
 ### How to use (Kieler)ServiceLoader
 
 Classes that are provided via a ServiceLoader have a contribution that provides them. This contributions share a common interface lets call it `IStuffContribution`. A specific `StuffContribution` (it provides stuff) is the `ImportantStuffContribution`.
