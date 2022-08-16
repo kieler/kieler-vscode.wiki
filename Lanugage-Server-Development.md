@@ -35,7 +35,7 @@ Starting language server socket
 
 Language that are registered here are always xtext languages.
 
-##### Register languages that are defined in the semantic
+#### Register languages that are defined in the semantic
 
 Since we are in the semantics repository we can use java ServiceLoader to add new ILSSetups, which register a language.
 
@@ -50,7 +50,7 @@ class SCTXLSSetup implements ILSSetup {
     }
 }
 ```
-A language that wants to be included in the LS can implement this interface. Registering SCTXLSSetup via [ServiceLoader](https://rtsys.informatik.uni-kiel.de/confluence/pages/createpage.action?spaceKey=KIELER&title=HowtouseServiceLoader&linkCreation=true&fromPageId=57803001) allows to register all available languages like this:
+A language that wants to be included in the LS can implement this interface. Registering SCTXLSSetup via [ServiceLoader](#how-to-use-service-loader) allows to register all available languages like this:
 ```
 for (contribution: KielerServiceLoader.load(ILSSetupContribution)) {
 	contribution.LSSetup.doLSSetup()
@@ -58,7 +58,7 @@ for (contribution: KielerServiceLoader.load(ILSSetupContribution)) {
 ```
 This is called in the LSCreator class.
 
-##### Register languages that are defined outside of the semantic
+#### Register languages that are defined outside of the semantic
 
 Have a look at one of the LSSetups defined in the semantic or have a look at the AbstractLsCreator so see how the pragmatics languages are registered.
 
@@ -152,7 +152,7 @@ The interfaces used for dynamic registration are in the semantics repository. If
     }
 ```
 
-##### Register an extension (on server side)
+#### Register an extension (on server side)
 
 See the example above for ServiceLoader and initial stuff.
 
@@ -198,7 +198,7 @@ interface CommandExtension {
 ```
 This defines three json-rpc commands: `keith/kicool/compile`, `keith/kicool/show`, `keith/kicool/get-systems`. These are implemented in `KiCoolLanguageServerExtension` (since it implements the `CommandExtension` as seen above).
 
-##### Server Client communication interface
+#### Server Client communication interface
 
 Not only messages from client to server but rather messages from server to client might be needed.
 
@@ -248,19 +248,19 @@ future.thenAccept([
 ])
 ```
 
-##### Register and calling an extension (on client side)
+#### Register and calling an extension (on client side)
 
 Not needed anymore. This is done by VS Code.
 
-#### How to make a new package
+### How to make a new package
 
 TODO
 
-#### How to write a widget
+### How to write a widget
 
 Either make a tree widget or a webview.
 
-#### How to use (Kieler)ServiceLoader
+### How to use (Kieler)ServiceLoader
 
 Classes that are provided via a ServiceLoader have a contribution that provides them. This contributions share a common interface lets call it `IStuffContribution`. A specific `StuffContribution` (it provides stuff) is the `ImportantStuffContribution`.
 ```
