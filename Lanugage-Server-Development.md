@@ -50,7 +50,7 @@ class SCTXLSSetup implements ILSSetup {
     }
 }
 ```
-A language that wants to be included in the LS can implement this interface. Registering SCTXLSSetup via [ServiceLoader](#how-to-use-service-loader) allows to register all available languages like this:
+A language that wants to be included in the LS can implement this interface. Registering SCTXLSSetup via [ServiceLoader](#how-to-use-kieler-service-loader) allows to register all available languages like this:
 ```
 for (contribution: KielerServiceLoader.load(ILSSetupContribution)) {
 	contribution.LSSetup.doLSSetup()
