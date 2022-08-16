@@ -29,6 +29,130 @@ The following is printed in the console when the LS starts.
 Connection to: localhost:5007
 Starting language server socket
 ```
+### Language Server Extension API
+
+#### Language Registration
+
+Language that are registered here are always xtext languages.
+
+##### Register languages that are defined in the semantic
+
+Since we are in the semantics repository we can use java ServiceLoader to add new ILSSetups, which register a language.
+
+```
+interface ILSSetup {
+    def Injector doLSSetup()
+}
+ 
+class SCTXLSSetup implements ILSSetup {
+    override doLSSetup() {
+        return SCTXIdeSetup.doSetup()
+    }
+}
+```
+A language that wants to be included in the LS can implement this interface. Registering SCTXLSSetup via [ServiceLoader](https://rtsys.informatik.uni-kiel.de/confluence/pages/createpage.action?spaceKey=KIELER&title=HowtouseServiceLoader&linkCreation=true&fromPageId=57803001) allows to register all available languages like this:
+```
+for (contribution: KielerServiceLoader.load(ILSSetupContribution)) {
+	contribution.LSSetup.doLSSetup()
+}
+```
+This is called in the LSCreator class.
+
+##### Register that are defined outside of the semantic
+
+Have a look at one of the LSSetups defined in the semantic or have a look at the AbstractLsCreator so see how the pragmatics languages are registered.
+
+#### Register LanguageServerExtensions (ServiceLoader Example)
+
+This is a LanguageServerExtension. It has to be used in the `de.cau.cs.kieler.language.server` plugin. Since the language-server-plugin should not have dependencies to all plugins that define a language server extension dependency inversion is used to prevent that. A ServiceLoader via dependency inversion does exactly that.
+
+Here is such an example extension, the KiCoolLanguageServerExtension:
+
+```
+package de.cau.cs.kieler.kicool.ide.language.server
+
+
+/**
+ * @author really fancy name
+ *
+ */
+@Singleton
+class KiCoolLanguageServerExtension implements ILanguageServerExtension, CommandExtension, ILanguageClientProvider {
+	// fancy extension stuff
+
+	KeithLanguageClient client
+	// A language server extension must implement the initialize method,
+	// it is however only called if the extension is registered via a language.
+	// This should never be the case, so this is never called.
+    override initialize(ILanguageServerAccess access) {
+        this.languageServerAccess = access
+    }
+    
+	// implement ILanguageClientProvider
+    override setLanguageClient(LanguageClient client) {
+        this.client = client as KeithLanguageClient
+    }
+    
+	// implement ILanguageClientProvider
+    override getLanguageClient() {
+        return this.client
+    }
+
+}
+```
+
+The CommandExtension defines all commands (requests or notifications) that are send from client to server. An example how this looks like can be seen in the code snippet Example CommandExtension is an example how to [define a server side extension interface.](#register-an-extension-(on-server-side))
+
+
+The ILanguageClientProvider should be implemented by an extension that plans to send [messages from the server to the client](https://github.com/kieler/vscode/wiki/Lanugage-Server-Development/_edit#DevelopingforKEITHorLS-ServerClientcommunicationinterface).
+
+This language server extension is provided by a corresponding contribution, which is later used to access it:
+
+##### Register an extension (on server side)
+
+See example above for ServiceLoader and initial stuff.
+
+What is still missing are the contents of the CommandExtension implemented by the KiCoolLanguageServerExtension. This is an interface defining all additional commands. The CommandExtension looks like this.
+
+```
+package de.cau.cs.kieler.kicool.ide.language.server
+
+import java.util.concurrent.CompletableFuture
+import org.eclipse.lsp4j.jsonrpc.services.JsonRequest
+import org.eclipse.lsp4j.jsonrpc.services.JsonSegment
+
+/**
+ * Interface to the LSP extension commands
+ * 
+ * @author really fancy name
+ *
+ */
+@JsonSegment('keith/kicool')
+interface CommandExtension {
+    
+    /**
+     * Compiles file given by uri with compilationsystem given by command.
+     */
+    @JsonRequest('compile')
+    def CompletableFuture<CompilationResults> compile(String uri, String clientId, String command, boolean inplace);
+    
+    /**
+     * Build diagram for snapshot with id index for file given by uri. Only works, if the file was already compiled.
+     */
+    @JsonRequest('show')
+    def CompletableFuture<String> show(String uri, String clientId, int index)
+    
+    /**
+     * Returns all compilation systems which are applicable for the file at given uri.
+     * 
+     * @param uri URI as string to get compilation systems for
+     * @param filter boolean indicating whether compilation systems should be filtered
+     */
+    @JsonRequest('get-systems')
+    def CompletableFuture<Object> getSystems(String uri, boolean filterSystems)
+}
+```
+
 ### Known Problems
 #### My LS does not show the connection message
 ```
