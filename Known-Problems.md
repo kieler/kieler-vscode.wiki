@@ -1,6 +1,5 @@
 Make sure to add the problems you encountered as a developer in here for future reference.
 
-### Known Problems
 #### My LS does not show the connection message
 ```
 Connection to: localhost:5007
