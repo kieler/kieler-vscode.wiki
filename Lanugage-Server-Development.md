@@ -101,10 +101,10 @@ class KiCoolLanguageServerExtension implements ILanguageServerExtension, Command
 }
 ```
 
-The CommandExtension defines all commands (requests or notifications) that are send from client to server. An example how this looks like can be seen in the code snippet Example CommandExtension is an example how to [define a server side extension interface.](#register-an-extension-(on-server-side))
+The CommandExtension defines all commands (requests or notifications) that are send from client to server. An example how this looks like can be seen in the code snippet Example CommandExtension is an example how to [define a server side extension interface.](#register-an-extension-on-server-side)
 
 
-The ILanguageClientProvider should be implemented by an extension that plans to send [messages from the server to the client](https://github.com/kieler/vscode/wiki/Lanugage-Server-Development/_edit#DevelopingforKEITHorLS-ServerClientcommunicationinterface).
+The ILanguageClientProvider should be implemented by an extension that plans to send [messages from the server to the client](#server-client-communication-interface).
 
 This language server extension is provided by a corresponding contribution, which is later used to access it:
 
