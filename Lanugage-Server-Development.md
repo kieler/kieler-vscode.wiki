@@ -58,7 +58,7 @@ for (contribution: KielerServiceLoader.load(ILSSetupContribution)) {
 ```
 This is called in the LSCreator class.
 
-##### Register that are defined outside of the semantic
+##### Register languages that are defined outside of the semantic
 
 Have a look at one of the LSSetups defined in the semantic or have a look at the AbstractLsCreator so see how the pragmatics languages are registered.
 
@@ -107,10 +107,54 @@ The CommandExtension defines all commands (requests or notifications) that are s
 The ILanguageClientProvider should be implemented by an extension that plans to send [messages from the server to the client](#server-client-communication-interface).
 
 This language server extension is provided by a corresponding contribution, which is later used to access it:
+```
+package de.cau.cs.kieler.kicool.ide.language.server
+
+import com.google.inject.Injector
+import de.cau.cs.kieler.language.server.ILanguageServerContribution
+
+/**
+ * @author really fancy name
+ *
+ */
+class KiCoolLanguageServerContribution implements ILanguageServerContribution {
+    
+    override getLanguageServerExtension(Injector injector) {
+        return injector.getInstance(KiCoolLanguageServerExtension)
+    }
+}
+```
+Create a file called `de.cau.cs.kieler.language.server.ILanguageServerContribution` in `<plugin>/META-INF/services/` (in this example this is `de.cau.cs.kieler.kicool.ide`). The name of the file refers to the contribution interface that should be used to provide the contribution. The content of the file is the following:
+```
+de.cau.cs.kieler.kicool.ide.language.server.KiCoolLanguageServerContribution
+```
+This is the fully qualified name of the contribution written earlier.
+
+The language server uses all LanguageServerExtensions like this:
+```
+var iLanguageServerExtensions = <Object>newArrayList(languageServer) // list of all language server extensions
+for (lse : KielerServiceLoader.load(ILanguageServerContribution)) { // dynamically load all contributions to add LS extensions
+	iLanguageServerExtensions.add(lse.getLanguageServerExtension(injector))
+}
+```
+The resulting list of implementions is used to add the extensions to the language server.
+
+The interfaces used for dynamic registration are in the semantics repository. If you define a pragmatics LS extension you have to statically add these extensions to your list, as seen in the LSCreator:
+```
+    override getLanguageServerExtensions() {
+        constraints = injector.getInstance(LayeredInteractiveLanguageServerExtension) // Not in semantics
+        rectPack = injector.getInstance(RectpackingInteractiveLanguageServerExtension) // Not in semantics
+        iLanguageServerExtensions = newArrayList(constraints, rectPack)
+        for (lse : KielerServiceLoader.load(ILanguageServerContribution)) {
+            iLanguageServerExtensions.add(lse.getLanguageServerExtension(injector))
+        }
+        return iLanguageServerExtensions
+    }
+```
 
 ##### Register an extension (on server side)
 
-See example above for ServiceLoader and initial stuff.
+See the example above for ServiceLoader and initial stuff.
 
 What is still missing are the contents of the CommandExtension implemented by the KiCoolLanguageServerExtension. This is an interface defining all additional commands. The CommandExtension looks like this.
 
@@ -150,6 +194,102 @@ interface CommandExtension {
      */
     @JsonRequest('get-systems')
     def CompletableFuture<Object> getSystems(String uri, boolean filterSystems)
+}
+```
+This defines three json-rpc commands: `keith/kicool/compile`, `keith/kicool/show`, `keith/kicool/get-systems`. These are implemented in `KiCoolLanguageServerExtension` (since it implements the `CommandExtension` as seen above).
+
+##### Server Client communication interface
+
+Not only messages from client to server but rather messages from server to client might be needed.
+
+Messages that can be sent from server to client are defined in the KeithLanguageClient:
+```
+/**
+ * LanguageClient that implements additional methods necessary for server client communication in KEITH.
+ * 
+ * @author really fancy name
+ *
+ */
+ @JsonSegment("keith")
+interface KeithLanguageClient extends LanguageClient {
+    
+    @JsonNotification("kicool/compile")
+    def void compile(Object results, String uri, boolean finished);
+    
+    @JsonNotification("kicool/cancel-compilation")
+    def void cancelCompilation(boolean success);
+    
+	// Not only notifications, but also server client requests should be possible, but currently there is no use case for that.
+}
+```
+These messages can be caught on the client side by defining the message that is caught like this:
+```
+            lsClient.onNotification(externalStepMessageType /* this is a string */, (message: SimulationStepMessage) => {
+                this.handleStepMessage(message)
+            })
+```
+or like this:
+```
+            lsClient.onNotification(
+                "general/replaceContentInFile",
+                this.handleReplaceContentInFile.bind(this)
+            );
+```
+In both cases, a message type (string) and a handler are needed.
+
+The method should receive all parameters specified in the `KeithLanguageClient` interface on the server side.
+
+Such a notification from server to client is sent like this:
+```
+future.thenAccept([
+	// client is the KeithLanguageClient registered in a LanguageServerExtension that implements a ILanguageClientProvider
+	// compile is the command defined in the KeithLanguageClientInterface
+	client.compile(new CompilationResults(this.snapshotMap.get(uri)), uri, finished)
+])
+```
+
+##### Register and calling an extension (on client side)
+
+Not needed anymore. This is done by VS Code.
+
+#### How to make a new package
+
+TODO
+
+#### How to write a widget
+
+Either make a tree widget or a webview.
+
+#### How to use (Kieler)ServiceLoader
+
+Classes that are provided via a ServiceLoader have a contribution that provides them. This contributions share a common interface lets call it `IStuffContribution`. A specific `StuffContribution` (it provides stuff) is the `ImportantStuffContribution`.
+```
+// defined in some common package
+interface IStuffContribution {
+    
+    abstract def IStuff getStuff()
+}
+// defined in the package that holds ImportantStuff
+class ImportantStuffContribution implements IStuffContribution {
+    override getStuff() {
+        return new ImportantStuff()
+    }
+}
+```
+The ServiceLoader has to know that some plugin provides an implementation for IStuffContribution. Therefore, a folder named services is added next to the corresponding MANIFEST.MF.
+
+In the services folder a file named the same as the fully qualified name of the implemented interface is added. Here this one is called `de.cau.cs.kieler.basic.package.IStuffContribution`.
+
+The file holds the fully qualified names of all implementations of this interface:
+```
+de.cau.cs.kieler.important.package.ImportantStuffContribution
+```
+Now you can access implementation of IStuff as follows:
+```
+var stuffList = newArrayList
+for (stuffContribution : KielerServiceLoader.load(IStuffContribution)) { // dynamically load all contributions that provide stuff
+	// Add all stuff to a list of stuff
+	stuffList.add(stuffContribution.getStuff())
 }
 ```
 
