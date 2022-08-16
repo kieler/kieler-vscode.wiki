@@ -217,6 +217,21 @@ future.thenAccept([
 ])
 ```
 
+##### Common Problems
+A message from server to client that should only contain a list cannot be defined standardly. When sending this notification:
+```
+@JsonNotification("verification/properties")
+    def void sendVerificationProperties(Object props)
+```
+with props as a list, this is interpreted as a list of parameters to send instead of one parameter that is a list. This can be seen in Wireshark:
+![Screenshot (4)](https://user-images.githubusercontent.com/71103057/184902158-817d0e6a-f3e7-4e05-947b-10885b174dc3.png)
+
+Dirty Workaround: 
+```
+@JsonNotification("verification/properties")
+    def void sendVerificationProperties(Object props, String dummy)
+```
+
 #### Register and calling an extension (on client side)
 
 Not needed anymore. This is done by VS Code.
