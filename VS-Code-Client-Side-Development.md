@@ -13,5 +13,6 @@ If developing on systems with limited resources it can happen that you run into 
 ```
 ...
 "watch": "lerna run --scope @kieler/klighd-core --scope klighd-vscode watch --parallel",
-...```
+...
+```
 If developing in other scopes the command may be modified as necessary. Remember to not commit these changes however.
